@@ -121,7 +121,8 @@
         <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white border border-gray-200 shadow-sm">
             <span class="h-2 w-2 rounded-full bg-indigo-400"></span>
             <span class="text-sm text-gray-600">Total Policies</span>
-            <span class="text-sm font-semibold text-gray-900">{{ $policies->total() }}</span>
+            <span
+                class="text-sm font-semibold text-gray-900">{{ ($statusCounts['active'] ?? 0) + ($statusCounts['expired'] ?? 0) }}</span>
         </div>
 
         <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white border border-gray-200 shadow-sm">
@@ -130,17 +131,25 @@
             <span class="text-sm font-semibold text-gray-900">{{ $statusCounts['active'] ?? 0 }}</span>
         </div>
 
-        {{-- <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white border border-gray-200 shadow-sm">
-            <span class="h-2 w-2 rounded-full bg-amber-400"></span>
-            <span class="text-sm text-gray-600">Pending Renewal</span>
-            <span class="text-sm font-semibold text-gray-900">{{ $statusCounts['pending_renewal'] ?? 0 }}</span>
-        </div>
-
         <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white border border-gray-200 shadow-sm">
             <span class="h-2 w-2 rounded-full bg-rose-400"></span>
             <span class="text-sm text-gray-600">Expired</span>
             <span class="text-sm font-semibold text-gray-900">{{ $statusCounts['expired'] ?? 0 }}</span>
-        </div> --}}
+        </div>
+    </div>
+
+    {{-- Policy Tabs --}}
+    <div class="flex flex-wrap gap-2 mb-6 border-b border-blue-100 pb-2">
+        @foreach (['active' => 'Active Policies', 'expired' => 'Expired Policies'] as $value => $label)
+            <a href="{{ route('dashboard', array_merge(request()->only(['search']), ['tab' => $value])) }}"
+                class="px-4 py-2 text-sm font-medium inline-flex items-center gap-2
+            {{ $tab === $value ? 'text-blue-700 border-b-2 border-blue-600' : 'text-gray-500 hover:text-blue-600' }}">
+                {{ $label }}
+                <span class="text-xs px-2 py-0.5 rounded-full bg-blue-50 text-blue-600">
+                    {{ $statusCounts[$value] ?? 0 }}
+                </span>
+            </a>
+        @endforeach
     </div>
 
     <!-- Policies Table -->
@@ -160,6 +169,7 @@
             <div class="flex items-center gap-3">
                 <form method="GET" action="{{ route('dashboard') }}" id="filter-form"
                     class="flex items-center gap-3">
+                    <input type="hidden" name="tab" value="{{ $tab }}">
                     <div class="relative">
                         <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
                         <input type="text" name="search" id="search-input" value="{{ request('search') }}"
@@ -176,8 +186,8 @@
                         @endforeach
                     </select>
 
-                    @if (request()->hasAny(['search', 'type', 'status']))
-                        <a href="{{ route('dashboard') }}"
+                    @if (request()->hasAny(['search', 'type']))
+                        <a href="{{ route('dashboard', ['tab' => $tab]) }}"
                             class="bg-white border border-gray-300 hover:bg-gray-50 px-3 py-2 rounded-xl text-sm font-medium text-gray-700 transition flex items-center gap-2">
                             <i class="fas fa-times text-xs"></i> Clear
                         </a>
@@ -201,7 +211,15 @@
                 <div class="px-4 py-12 text-center text-sm text-gray-500">
                     <div class="flex flex-col items-center justify-center gap-3">
                         <i class="fas fa-folder-open text-4xl text-gray-300"></i>
-                        <p class="text-gray-600">No policies found. Try adjusting your filters.</p>
+                        <p class="text-gray-600">
+                            @if (request()->hasAny(['search', 'type']))
+                                No policies match your filters.
+                            @elseif ($tab === 'expired')
+                                You have no expired policies.
+                            @else
+                                You have no active policies.
+                            @endif
+                        </p>
                         <button onclick="location.reload()"
                             class="mt-2 inline-flex items-center gap-2 px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white text-sm font-medium rounded-xl shadow-sm transition">
                             <i class="fas fa-sync-alt"></i> Refresh
@@ -512,11 +530,11 @@
                 `<div class="border-t border-gray-200 pt-3 mt-3 flex justify-end">
                     ${isExpired
                         ? `<button onclick="showExpiredPolicyAlert()" class="px-3 py-1.5 text-xs rounded-lg flex items-center gap-1.5 bg-gray-100 text-gray-400 cursor-not-allowed opacity-60">
-                                                                                               <i class="fas fa-file-invoice"></i> File a Claim <i class="fas fa-lock ml-1 text-xs"></i>
-                                                                                           </button>`
+                                                                                                                           <i class="fas fa-file-invoice"></i> File a Claim <i class="fas fa-lock ml-1 text-xs"></i>
+                                                                                                                       </button>`
                         : `<a href="${riskClaimUrl}" class="px-3 py-1.5 bg-blue-600 text-white text-xs rounded-lg hover:bg-blue-700 transition flex items-center gap-1.5">
-                                                                                               <i class="fas fa-file-invoice"></i> File a Claim
-                                                                                           </a>`
+                                                                                                                           <i class="fas fa-file-invoice"></i> File a Claim
+                                                                                                                       </a>`
                     }
                 </div>` : '';
 
@@ -541,10 +559,10 @@
                             <div><p class="text-xs text-gray-500 mb-0.5">Premium</p><p class="text-sm font-semibold text-gray-900">${premium}</p></div>
                         </div>
                         ${covers.length > 0 ? `
-                                                                                            <div class="border-t border-gray-200 pt-3">
-                                                                                                <p class="text-xs text-gray-500 mb-2">Covers Included</p>
-                                                                                                <div class="flex flex-wrap gap-1.5">${coverTags}</div>
-                                                                                            </div>` : ''}
+                                                                                                                        <div class="border-t border-gray-200 pt-3">
+                                                                                                                            <p class="text-xs text-gray-500 mb-2">Covers Included</p>
+                                                                                                                            <div class="flex flex-wrap gap-1.5">${coverTags}</div>
+                                                                                                                        </div>` : ''}
                         ${claimButton}
                     </div>
                 </div>`;

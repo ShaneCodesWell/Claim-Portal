@@ -53,13 +53,18 @@ class DashboardController extends Controller
             SyncCustomerPoliciesJob::dispatch($customer)->onQueue('high');
         }
 
-        $policies = Policy::whereIn('customer_id', $customerIds)
-            ->visible()
+        $tab = $request->input('tab') === 'expired' ? 'expired' : 'active';
+
+        // NOTE: no ->visible() here, it would hide all expired policies
+        $base = Policy::whereIn('customer_id', $customerIds);
+
+        $policies = (clone $base)
             ->with('customer')
+            ->when($tab === 'expired', fn($q) => $q->expired(), fn($q) => $q->notExpired())
             ->search($request->input('search'))
             ->ofType($request->input('type'))
-            ->orderByRaw('end_date DESC NULLS LAST')   // Postgres: NULLs sort first on DESC otherwise
-            ->orderByDesc('id')                        // tie-breaker so pagination is stable
+            ->orderByRaw('end_date DESC NULLS LAST')
+            ->orderByDesc('id')
             ->paginate(6)
             ->withQueryString();
 
@@ -67,14 +72,15 @@ class DashboardController extends Controller
             $policies->getCollection()->map(fn($p) => (new PolicyResource($p))->toArray(request()))
         );
 
-        $businessClasses = Policy::whereIn('customer_id', $customerIds)
-            ->visible()
+        $businessClasses = (clone $base)
+            ->when($tab === 'expired', fn($q) => $q->expired(), fn($q) => $q->notExpired())
             ->whereNotNull('business_class_name')
             ->distinct()
             ->pluck('business_class_name');
 
         $statusCounts = collect([
-            'active' => Policy::whereIn('customer_id', $customerIds)->visible()->count(),
+            'active'  => (clone $base)->notExpired()->count(),
+            'expired' => (clone $base)->expired()->count(),
         ]);
 
         // Claims where staff are waiting on the customer
@@ -86,7 +92,14 @@ class DashboardController extends Controller
             ->sortByDesc(fn($claim) => $claim->pendingInfoRequest->created_at)
             ->values();
 
-        return view('customer.dashboard.index', compact('customer', 'policies', 'businessClasses', 'statusCounts', 'infoRequests'));
+        return view('customer.dashboard.index', compact(
+            'customer',
+            'policies',
+            'businessClasses',
+            'statusCounts',
+            'infoRequests',
+            'tab'
+        ));
     }
 
     public function pollPolicies(Request $request): JsonResponse
@@ -99,9 +112,7 @@ class DashboardController extends Controller
 
         $customerIds = $customer->resolvedCustomerIds();
 
-        $count = Policy::whereIn('customer_id', $customerIds)
-            ->visible()
-            ->count();
+        $count = Policy::whereIn('customer_id', $customerIds)->count();
 
         $syncDone = ! is_null($customer->fresh()->last_synced_at); // fresh() to avoid stale cache
 

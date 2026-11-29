@@ -174,6 +174,18 @@ class Policy extends Model
         return $query->where('status', $status);
     }
 
+    public function scopeNotExpired($query)
+    {
+        return $query->where(function ($q) {
+            $q->whereNull('end_date')->orWhereDate('end_date', '>=', today());
+        });
+    }
+
+    public function scopeExpired($query)
+    {
+        return $query->whereDate('end_date', '<', today());
+    }
+
     // Scope only for Glims Active Policies
     public function scopeVisible(Builder $query): Builder
     {
