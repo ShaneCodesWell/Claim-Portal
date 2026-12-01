@@ -112,7 +112,7 @@
                 </div>
             </div>
         </div>
-
+        <x-claim-period-notice :policy="$policy ?? null" field="illness_date" :enforce="! $isEdit" />
         <form id="travelClaimForm" data-action="{{ $action }}">
             @csrf
             @if ($method === 'PUT')

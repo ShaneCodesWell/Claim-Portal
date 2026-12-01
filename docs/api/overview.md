@@ -74,7 +74,7 @@ After login, the customer's policies are loaded from Genova and GLIMS in the bac
 ### Rules enforced when filing a claim
 
 - `claim_type` must match the policy's class (`MOTOR` is `motor`, `FIRE` is `fire`, `GENERAL ACCIDENT` is `general_accident`).
-- The **event date** (see each form's `event_field`) must fall inside the policy period, and not in the future. It must also be within **90 days** of today.
+- The **event date** (see each form's `event_field`) is required, must not be in the future, and must fall inside the policy period. Expired policies can still be claimed on for an incident inside the policy period. For customer claims it must also be within **90 days** of today.
 - **Fleet motor policies** need `risk_id`: the **registration number** of the vehicle, taken from `risks[].id` in the policy response.
 - Fields in `server_fields` are filled from the policy. They are ignored if you send them.
 - Unknown `form_data` fields are rejected with `unknown_fields`.
@@ -88,6 +88,7 @@ Send an `Idempotency-Key` header (8 to 100 characters) on `POST /claims`. If the
 ### Value formats
 
 Claim values are stored as text, exactly as the web forms store them. In responses, numbers such as `age` come back as strings (`"35"`), booleans as `"true"` / `"false"`, and list fields (injured persons, vehicles, property items) as arrays of objects.
+Claim responses include `incident_date` (`YYYY-MM-DD`), the same field for every claim type.
 
 ## Staff flow
 
@@ -138,7 +139,7 @@ Validation errors (HTTP 422, code `validation_failed`) also contain `details`, k
 | 404  | `not_found`                                                                                                                                                                                                         | Does not exist, or belongs to someone else           |
 | 409  | `claim_closed`, `not_cancellable`, `no_open_request`, `request_already_open`, `already_assigned`, `not_assignable`, `invalid_status`, `not_decided`, `not_cancelled`, `claim_not_actionable`, `request_in_progress` | The claim is not in a state that allows this         |
 | 422  | `validation_failed`                                                                                                                                                                                                 | Invalid input, with `details`                        |
-| 422  | `unknown_fields`, `claim_type_mismatch`, `event_outside_cover`, `risk_required`, `invalid_risk`, `invalid_idempotency_key`, `invalid_assignee`, `no_form`                                                           | A business rule was not met (the message says which) |
+| 422  | `unknown_fields`, `claim_type_mismatch`, `claim_type_unsupported`, `incident_date_required`, `incident_in_future`, `event_outside_cover`, `risk_required`, `invalid_risk`, `invalid_idempotency_key`, `invalid_assignee`, `no_form` | A business rule was not met (the message says which) |
 | 422  | `identity_not_found`, `invalid_otp`, `challenge_expired`, `invalid_profile`, `otp_required`                                                                                                                         | Customer login problems                              |
 | 429  | `too_many_requests`, `too_many_attempts`                                                                                                                                                                            | Rate limit reached                                   |
 | 500  | `server_error`                                                                                                                                                                                                      | Something went wrong on our side                     |

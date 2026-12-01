@@ -1,15 +1,9 @@
 <x-layouts.app>
     @php
-        $policiesMapData = collect($policies->items())->keyBy('policy_id');
         $claimFormRoutes = [
             'motor' => '/motor-form',
             'general accident' => '/general-accident-form',
             'fire' => '/fire-form',
-            'bond' => '/bond-form',
-            'engineering' => '/engineering-form',
-            'liability' => '/liability-form',
-            'marine' => '/marine-form',
-            'aviation' => '/aviation-form',
         ];
 
         $policiesMapData = collect($policies->items())
@@ -17,7 +11,9 @@
             ->map(function ($policy) use ($claimFormRoutes) {
                 $key = strtolower($policy['business_class_name'] ?? '');
                 return array_merge($policy, [
-                    'claim_form_url' => ($claimFormRoutes[$key] ?? '/motor-form') . '?policyId=' . $policy['policy_id'],
+                    'claim_form_url' => isset($claimFormRoutes[$key])
+                        ? $claimFormRoutes[$key] . '?policyId=' . $policy['policy_id']
+                        : null,
                 ]);
             });
     @endphp
@@ -137,6 +133,17 @@
             <span class="text-sm font-semibold text-gray-900">{{ $statusCounts['expired'] ?? 0 }}</span>
         </div>
     </div>
+
+    @if ($tab === 'expired')
+        <div
+            class="mb-6 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+            <i class="fas fa-circle-info mt-0.5"></i>
+            <p>These policies have expired. You can still file a claim for an incident that happened
+                <strong>during the policy period</strong> (shown in the policy details). If your policy was renewed,
+                choose the policy that was active on the day of the incident.
+            </p>
+        </div>
+    @endif
 
     {{-- Policy Tabs --}}
     <div class="flex flex-wrap gap-2 mb-6 border-b border-blue-100 pb-2">
@@ -270,22 +277,25 @@
                                 <td class="px-4 py-4">
                                     <span
                                         class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium border
-                                        {{ $policy['status'] === 'active'
-                                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                            : ($policy['status'] === 'pending_renewal'
-                                                ? 'bg-amber-50 text-amber-700 border-amber-200'
-                                                : 'bg-rose-50 text-rose-700 border-rose-200') }}">
+                                            {{ $policy['status'] === 'active'
+                                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                                : ($policy['status'] === 'pending_renewal'
+                                                    ? 'bg-amber-50 text-amber-700 border-amber-200'
+                                                    : 'bg-rose-50 text-rose-700 border-rose-200') }}">
                                         {{ ucfirst(str_replace('_', ' ', $policy['status'])) }}
                                     </span>
+                                    @if ($policy['status'] === 'expired')
+                                        <div class="text-[11px] text-amber-600 mt-1">Claims only for incidents within
+                                            the policy period</div>
+                                    @endif
                                 </td>
                                 <td class="px-4 py-4 text-sm text-gray-600">{{ $policy['renewal_date'] ?? '-' }}</td>
                                 <td class="px-4 py-4 text-right relative" x-data="{ open: false }"
                                     style="overflow: visible;"> @php
                                         $key = strtolower($policy['business_class_name'] ?? '');
-                                        $claimFormUrl =
-                                            ($claimFormRoutes[$key] ?? '/motor-form') .
-                                            '?policyId=' .
-                                            $policy['policy_id'];
+                                        $claimFormUrl = isset($claimFormRoutes[$key])
+                                            ? $claimFormRoutes[$key] . '?policyId=' . $policy['policy_id']
+                                            : null;
                                         $isFleet = count($policy['risks'] ?? []) > 1;
                                     @endphp <button x-ref="actionsBtn"
                                         @click="open = !open"
@@ -299,16 +309,16 @@
                                                 class="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2">
                                                 <i class="fas fa-eye text-xs text-blue-500"></i> View Details </button>
                                             @if (!$isFleet)
-                                                @if ($policy['status'] === 'expired')
-                                                    <button @click="showExpiredPolicyAlert(); open = false"
-                                                        class="w-full px-4 py-2 text-left text-sm flex items-center gap-2 text-gray-400 cursor-not-allowed opacity-50">
-                                                        <i class="fas fa-file-invoice text-xs"></i> File a Claim <i
-                                                            class="fas fa-lock ml-auto text-xs"></i> </button>
-                                                @else
+                                                @if ($claimFormUrl)
                                                     <a href="{{ $claimFormUrl }}" @click="open = false"
                                                         class="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2">
                                                         <i class="fas fa-file-invoice text-xs text-green-500"></i> File
                                                         a Claim </a>
+                                                @else
+                                                    <span
+                                                        class="w-full px-4 py-2 text-left text-sm text-gray-400 flex items-center gap-2 cursor-not-allowed">
+                                                        <i class="fas fa-file-invoice text-xs"></i> No claim form yet
+                                                    </span>
                                                 @endif
                                             @endif
                                         </div>
@@ -523,19 +533,13 @@
             const subtitle = make ? `${regNo} · ${year}` : regNo;
             const searchData = [make, model, regNo, year, chassis].join(' ').toLowerCase();
 
-            const riskClaimUrl = policy ? `${policy.claim_form_url}&riskId=${riskId}` : '#';
-            const isExpired = policy?.status === 'expired';
+            const riskClaimUrl = policy?.claim_form_url ? `${policy.claim_form_url}&riskId=${riskId}` : null;
 
-            const claimButton = isFleet ?
+            const claimButton = (isFleet && riskClaimUrl) ?
                 `<div class="border-t border-gray-200 pt-3 mt-3 flex justify-end">
-                    ${isExpired
-                        ? `<button onclick="showExpiredPolicyAlert()" class="px-3 py-1.5 text-xs rounded-lg flex items-center gap-1.5 bg-gray-100 text-gray-400 cursor-not-allowed opacity-60">
-                                                                                                                           <i class="fas fa-file-invoice"></i> File a Claim <i class="fas fa-lock ml-1 text-xs"></i>
-                                                                                                                       </button>`
-                        : `<a href="${riskClaimUrl}" class="px-3 py-1.5 bg-blue-600 text-white text-xs rounded-lg hover:bg-blue-700 transition flex items-center gap-1.5">
-                                                                                                                           <i class="fas fa-file-invoice"></i> File a Claim
-                                                                                                                       </a>`
-                    }
+                    <a href="${riskClaimUrl}" class="px-3 py-1.5 bg-blue-600 text-white text-xs rounded-lg hover:bg-blue-700 transition flex items-center gap-1.5">
+                        <i class="fas fa-file-invoice"></i> File a Claim
+                    </a>
                 </div>` : '';
 
             return `
@@ -559,10 +563,10 @@
                             <div><p class="text-xs text-gray-500 mb-0.5">Premium</p><p class="text-sm font-semibold text-gray-900">${premium}</p></div>
                         </div>
                         ${covers.length > 0 ? `
-                                                                                                                        <div class="border-t border-gray-200 pt-3">
-                                                                                                                            <p class="text-xs text-gray-500 mb-2">Covers Included</p>
-                                                                                                                            <div class="flex flex-wrap gap-1.5">${coverTags}</div>
-                                                                                                                        </div>` : ''}
+                                                                                                                                                    <div class="border-t border-gray-200 pt-3">
+                                                                                                                                                        <p class="text-xs text-gray-500 mb-2">Covers Included</p>
+                                                                                                                                                        <div class="flex flex-wrap gap-1.5">${coverTags}</div>
+                                                                                                                                                    </div>` : ''}
                         ${claimButton}
                     </div>
                 </div>`;
@@ -603,28 +607,25 @@
                 riskEntries.map(([riskId, risk]) => buildRiskCard(risk, policy, isFleet, riskId)).join('') :
                 '<p class="text-sm text-gray-400 text-center py-6">No risk details available yet.</p>';
 
+            const expiredNotice = document.getElementById('modal-expired-notice');
+            if (expiredNotice) {
+                expiredNotice.classList.toggle('hidden', policy.status !== 'expired');
+                document.getElementById('modal-expired-period').textContent =
+                    `${policy.start_date ?? '?'} and ${policy.end_date ?? '?'}`;
+            }
+
             const fileClaimBtn = document.getElementById('modal-file-claim-btn');
-            if (isFleet) {
+            if (isFleet || !policy.claim_form_url) {
                 fileClaimBtn.style.display = 'none';
             } else {
                 fileClaimBtn.style.display = '';
-                if (policy.status === 'expired') {
-                    fileClaimBtn.disabled = true;
-                    fileClaimBtn.className =
-                        'px-4 py-2 text-sm rounded-lg flex items-center gap-2 bg-gray-200 text-gray-400 cursor-not-allowed opacity-60';
-                    fileClaimBtn.onclick = e => {
-                        e.preventDefault();
-                        showExpiredPolicyAlert();
-                    };
-                } else {
-                    fileClaimBtn.disabled = false;
-                    fileClaimBtn.className =
-                        'px-4 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2 shadow-sm hover:shadow';
-                    fileClaimBtn.onclick = () => {
-                        closeModal();
-                        window.location.href = policy.claim_form_url;
-                    };
-                }
+                fileClaimBtn.disabled = false;
+                fileClaimBtn.className =
+                    'px-4 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2 shadow-sm hover:shadow';
+                fileClaimBtn.onclick = () => {
+                    closeModal();
+                    window.location.href = policy.claim_form_url;
+                };
             }
 
             modal.style.display = 'flex';
@@ -650,17 +651,6 @@
         document.addEventListener('keydown', e => {
             if (e.key === 'Escape') closeModal();
         });
-
-        // ── Expired alert ─────────────────────────────────────────────────────────
-        function showExpiredPolicyAlert() {
-            Swal.fire({
-                icon: 'warning',
-                title: 'Policy Expired',
-                text: 'This policy has expired and is no longer eligible for new claims. Please contact us if you need assistance with an active policy.',
-                confirmButtonText: 'Got it',
-                confirmButtonColor: '#2563eb',
-            });
-        }
 
         // ── Filter form ───────────────────────────────────────────────────────────
         const form = document.getElementById('filter-form');

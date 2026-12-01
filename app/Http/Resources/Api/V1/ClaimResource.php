@@ -43,6 +43,8 @@ class ClaimResource extends JsonResource
             'action_required'      => $this->status === ClaimStatus::PENDING_INFO,
             'can_cancel' => in_array($this->status, ClaimStatus::customerCancellable(), true),
             'claim_type'           => $this->claim_type,
+            /** The day the incident happened (YYYY-MM-DD). Same field for every claim type. */
+            'incident_date' => $this->incident_date?->toDateString(),
             /** Sum insured at submission. This is not an approved amount. */
             'amount'               => $this->amount,
             /** Registration number of the vehicle the claim is for, when filed on a fleet policy. */

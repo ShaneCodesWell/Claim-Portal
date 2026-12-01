@@ -21,13 +21,15 @@ class PolicyResource extends JsonResource
             ? 'FLEET'
             : ($risks[0]['risk_ref_no'] ?? data_get($raw, '0.vehicle_number') ?? data_get($raw, 'vehicle_number') ?? ' ');
 
+        $expired = $this->end_date && $this->end_date->copy()->startOfDay()->lt(today());
+
         return [
             'policy_id'           => $this->id,
             'policy_number'       => $this->policy_number,
             'business_class_name' => $this->business_class_name,
             'product_name'        => $this->product_name,
             'vehicle_number'      => $vehicleNumber,
-            'status'              => $this->status,
+            'status'              => $this->end_date ? ($expired ? 'expired' : 'active') : $this->status,
             'start_date'          => optional($this->start_date)?->format('M d, Y'),
             'end_date'            => optional($this->end_date)?->format('M d, Y'),
             'renewal_date'        => optional($this->renewal_date)?->format('M d, Y'),

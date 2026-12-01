@@ -12,6 +12,7 @@ use App\Services\ClaimService;
 use App\Support\ApiResponse;
 use App\Support\ClaimFormSchema;
 use App\Support\PolicyRisks;
+use App\Exceptions\ClaimRuleException;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -202,13 +203,6 @@ class ClaimController extends Controller
 
         $formData = ClaimFormSchema::normalise($type, ClaimFormSchema::clean($type, $data['form_data']));
 
-        // The event must fall inside the policy period (an expired policy is fine for an earlier event)
-        if ($event = ClaimFormSchema::eventDate($type, $formData)) {
-            if ($error = ClaimFormSchema::periodError($policy, $event)) {
-                $this->fail('event_outside_cover', $error);
-            }
-        }
-
         // risk_id is the plate number; translate it to the key the payload uses internally
         $index   = PolicyRisks::index($policy);
         $riskRef = $data['risk_id'] ?? null;
@@ -244,14 +238,18 @@ class ClaimController extends Controller
             $formData['_risk_id'] = $riskKey;
         }
 
-        $claim = $this->claims->register(
-            customer: $customer,
-            policy: $policy,
-            claimType: $type,
-            formData: $formData,
-            source: ClaimSource::CUSTOMER_PORTAL,
-            riskId: $riskKey,
-        );
+        try {
+            $claim = $this->claims->register(
+                customer: $customer,
+                policy: $policy,
+                claimType: $type,
+                formData: $formData,
+                source: ClaimSource::CUSTOMER_PORTAL,
+                riskId: $riskKey,
+            );
+        } catch (ClaimRuleException $e) {
+            $this->fail($e->errorCode, $e->getMessage());
+        }
 
         if ($request->hasFile('documents')) {
             $this->claims->attachDocuments(

@@ -11,6 +11,7 @@ use App\Models\ClaimDraft;
 use App\Models\ClaimDraftDocument;
 use App\Models\Policy;
 use App\Services\ClaimService;
+use App\Exceptions\ClaimRuleException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
@@ -54,14 +55,18 @@ class ClaimController extends Controller
             $formData['_risk_id'] = $riskId;
         }
 
-        $claim = $this->claimService->register(
-            customer: $customer,
-            policy: $policy,
-            claimType: $validated['claim_type'],
-            formData: $formData,
-            source: ClaimSource::CUSTOMER_PORTAL,
-            riskId: $riskId,
-        );
+        try {
+            $claim = $this->claimService->register(
+                customer: $customer,
+                policy: $policy,
+                claimType: $validated['claim_type'],
+                formData: $formData,
+                source: ClaimSource::CUSTOMER_PORTAL,
+                riskId: $riskId,
+            );
+        } catch (ClaimRuleException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+        }
 
         // Attach documents if any were uploaded
         if ($request->hasFile('documents')) {
@@ -212,6 +217,12 @@ class ClaimController extends Controller
                 'success' => false,
                 'message' => 'This claim can no longer be edited.',
             ], 403);
+        }
+
+        try {
+            $this->claimService->assertIncidentOnEdit($claim, $validated['form_data'], applyWindow: true);
+        } catch (ClaimRuleException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
         }
 
         // Update form data

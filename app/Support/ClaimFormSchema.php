@@ -134,10 +134,15 @@ class ClaimFormSchema
     public static function eventDate(string $type, array $formData): ?Carbon
     {
         $field = self::definition($type)['event_field'] ?? null;
-        $raw   = $field ? ($formData[$field] ?? null) : null;
+        $value = $field ? ($formData[$field] ?? null) : null;
+        $raw   = is_scalar($value) ? trim((string) $value) : '';
+
+        if (! preg_match('/^\d{4}-\d{2}-\d{2}/', $raw)) {
+            return null;
+        }
 
         try {
-            return $raw ? Carbon::parse($raw) : null;
+            return Carbon::parse($raw);
         } catch (\Throwable) {
             return null;
         }
@@ -146,20 +151,21 @@ class ClaimFormSchema
     /** The event must fall inside the policy period (and inside the optional reporting window). */
     public static function periodError(Policy $policy, Carbon $event, bool $applyWindow = true): ?string
     {
-        $day = $event->copy()->startOfDay();
+        $day  = $event->copy()->startOfDay();
+        $note = ' Claims are accepted only for incidents that happened during the policy period.';
 
         if ($policy->start_date && $day->lt($policy->start_date->copy()->startOfDay())) {
-            return 'The event date is before this policy started (' . $policy->start_date->format('d M Y') . ').';
+            return 'The incident date is before this policy started (' . $policy->start_date->format('d M Y') . ').' . $note;
         }
 
         if ($policy->end_date && $day->gt($policy->end_date->copy()->startOfDay())) {
-            return 'The event date is after this policy ended (' . $policy->end_date->format('d M Y') . ').';
+            return 'The incident date is after this policy ended (' . $policy->end_date->format('d M Y') . ').' . $note;
         }
 
-        $limit = config('api.report_window_days');
+        $limit = (int) config('api.report_window_days');
 
-        if ($applyWindow && $limit !== null && $limit > 0 && abs($day->diffInDays(today())) > $limit) {
-            return "Claims must be reported within {$limit} days of the event.";
+        if ($applyWindow && $limit > 0 && abs($day->diffInDays(today())) > $limit) {
+            return "Claims must be reported within {$limit} days of the incident.";
         }
 
         return null;

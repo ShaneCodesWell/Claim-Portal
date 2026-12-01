@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ClaimStatus;
+use App\Support\ClaimFormSchema;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -47,6 +48,7 @@ class Claim extends Model
 
     protected $casts = [
         'form_data'            => 'array',
+        'incident_date'        => 'date',
         'assigned_at'          => 'datetime',
         'submitted_at'         => 'datetime',
         'surveyed_at'          => 'datetime',
@@ -230,6 +232,11 @@ class Claim extends Model
             }
 
             $claim->estimated_repair_cost = $value;
+
+            // The day the incident happened, whatever the form calls it
+            $claim->incident_date = ClaimFormSchema::has($claim->claim_type)
+                ? ClaimFormSchema::eventDate($claim->claim_type, $data)?->toDateString()
+                : null;
         });
     }
 

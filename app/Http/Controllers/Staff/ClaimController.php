@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Models\Branch;
 use App\Models\LiabilityGuide;
 use App\Models\ClaimInfoRequest;
+use App\Exceptions\ClaimRuleException;
 use App\Services\ClaimNotificationService;
 use App\Services\ClaimService;
 use Illuminate\Http\Request;
@@ -311,14 +312,18 @@ class ClaimController extends Controller
             $formData['_risk_id'] = $riskId;
         }
 
-        $claim = $this->claimService->register(
-            customer: $customer,
-            policy: $policy,
-            claimType: $validated['claim_type'],
-            formData: $formData,
-            source: ClaimSource::STAFF_PORTAL,
-            riskId: $riskId,
-        );
+        try {
+            $claim = $this->claimService->register(
+                customer: $customer,
+                policy: $policy,
+                claimType: $validated['claim_type'],
+                formData: $formData,
+                source: ClaimSource::STAFF_PORTAL,
+                riskId: $riskId,
+            );
+        } catch (ClaimRuleException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+        }
 
         // Staff initiation tracking
         $claim->update([
@@ -556,6 +561,12 @@ class ClaimController extends Controller
             'note'      => 'nullable|string|max:500',
         ]);
 
+        try {
+            $this->claimService->assertIncidentOnEdit($claim, array_merge($claim->form_data ?? [], $request->form_data), applyWindow: false);
+        } catch (ClaimRuleException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
         $this->claimService->updateFormData(
             claim: $claim,
             newData: $request->form_data,
@@ -625,6 +636,12 @@ class ClaimController extends Controller
             'delete_documents.*' => 'integer|exists:claim_documents,id',
             'note'               => 'nullable|string|max:500',
         ]);
+
+        try {
+            $this->claimService->assertIncidentOnEdit($claim, $validated['form_data'], applyWindow: false);
+        } catch (ClaimRuleException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+        }
 
         $claim->update(['form_data' => $validated['form_data']]);
 

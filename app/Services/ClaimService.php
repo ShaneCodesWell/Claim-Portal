@@ -15,6 +15,8 @@ use App\Models\User;
 use App\Models\Agent;
 use App\Jobs\SendInfoRequestSms;
 use App\Models\ClaimInfoRequest;
+use App\Exceptions\ClaimRuleException;
+use App\Support\ClaimFormSchema;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -34,6 +36,8 @@ class ClaimService
         string $source = ClaimSource::CUSTOMER_PORTAL,
         ?int $riskId = null,
     ): Claim {
+        $this->assertIncidentCovered($claimType, $formData, $policy, $source === ClaimSource::CUSTOMER_PORTAL);
+
         return DB::transaction(function () use ($customer, $policy, $claimType, $formData, $source, $riskId) {
 
             $claim = Claim::create([
@@ -266,6 +270,50 @@ class ClaimService
             'form_updated',
             $note ?? 'Claim details updated by staff.',
         );
+    }
+
+    /**
+     * The one incident-date rule. Throws ClaimRuleException with a user-ready message.
+     * $applyWindow is true only for customer-portal claims (the 90-day reporting window).
+     */
+    public function assertIncidentCovered(string $type, array $formData, Policy $policy, bool $applyWindow): void
+    {
+        if (! ClaimFormSchema::has($type)) {
+            throw new ClaimRuleException('claim_type_unsupported', 'This claim type is not supported.');
+        }
+
+        $event = ClaimFormSchema::eventDate($type, $formData);
+
+        if (! $event) {
+            throw new ClaimRuleException('incident_date_required', 'Please enter the date the incident happened.');
+        }
+
+        if ($event->copy()->startOfDay()->gt(today())) {
+            throw new ClaimRuleException('incident_in_future', 'The incident date cannot be in the future.');
+        }
+
+        if ($error = ClaimFormSchema::periodError($policy, $event, $applyWindow)) {
+            throw new ClaimRuleException('event_outside_cover', $error);
+        }
+    }
+
+    /** On edits, re-check only when the incident date itself changed. */
+    public function assertIncidentOnEdit(Claim $claim, array $newFormData, bool $applyWindow): void
+    {
+        $type = $claim->claim_type;
+
+        if (! ClaimFormSchema::has($type) || ! $claim->policy) {
+            return;
+        }
+
+        $new = ClaimFormSchema::eventDate($type, $newFormData)?->toDateString();
+        $old = $claim->incident_date?->toDateString();
+
+        if ($new === $old) {
+            return;
+        }
+
+        $this->assertIncidentCovered($type, $newFormData, $claim->policy, $applyWindow);
     }
 
     // Shared activity logger

@@ -12,6 +12,7 @@ use App\Models\ClaimDraftDocument;
 use App\Models\Customer;
 use App\Models\Policy;
 use App\Models\Agent;
+use App\Exceptions\ClaimRuleException;
 use App\Services\ClaimNotificationService;
 use App\Services\ClaimService;
 use Illuminate\Http\Request;
@@ -57,14 +58,18 @@ class ClaimController extends Controller
             $formData['_risk_id'] = $riskId;
         }
 
-        $claim = $this->claimService->register(
-            customer: $customer,
-            policy: $policy,
-            claimType: $validated['claim_type'],
-            formData: $formData,
-            source: ClaimSource::AGENT_PORTAL,
-            riskId: $riskId,
-        );
+        try {
+            $claim = $this->claimService->register(
+                customer: $customer,
+                policy: $policy,
+                claimType: $validated['claim_type'],
+                formData: $formData,
+                source: ClaimSource::AGENT_PORTAL,
+                riskId: $riskId,
+            );
+        } catch (ClaimRuleException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+        }
 
         // Agent initiation tracking
         $claim->update([
@@ -266,6 +271,12 @@ class ClaimController extends Controller
                 'success' => false,
                 'message' => 'This claim can no longer be edited.',
             ], 403);
+        }
+
+        try {
+            $this->claimService->assertIncidentOnEdit($claim, $validated['form_data'], applyWindow: false);
+        } catch (ClaimRuleException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
         }
 
         $claim->update(['form_data' => $validated['form_data']]);

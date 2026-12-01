@@ -578,18 +578,12 @@
 
             // Single-risk policies get one claim button below the card.
             // Fleet policies already get a per-risk button inside each card.
-            const isExpired = data.status === 'expired';
-            const singleClaimButton = data.is_fleet ? '' : `
-        <div class="flex justify-end pt-3">
-            ${isExpired
-                ? `<button onclick="showExpiredPolicyAlert()" class="px-3 py-1.5 text-xs rounded-lg flex items-center gap-1.5 bg-gray-100 text-gray-400 cursor-not-allowed opacity-60">
-                                <i class="fas fa-file-invoice"></i> File a Claim <i class="fas fa-lock ml-1 text-xs"></i>
-                           </button>`
-                : `<a href="${data.claim_form_url}" class="px-3 py-1.5 bg-blue-600 text-white text-xs rounded-lg hover:bg-blue-700 transition flex items-center gap-1.5">
-                                <i class="fas fa-file-invoice"></i> File a Claim
-                           </a>`
-            }
-        </div>`;
+            const singleClaimButton = (data.is_fleet || !data.claim_form_url) ? '' : `
+            <div class="flex justify-end pt-3">
+                <a href="${data.claim_form_url}" class="px-3 py-1.5 bg-blue-600 text-white text-xs rounded-lg hover:bg-blue-700 transition flex items-center gap-1.5">
+                    <i class="fas fa-file-invoice"></i> File a Claim
+                </a>
+            </div>`;
 
             body.innerHTML = cards + singleClaimButton;
         }
@@ -647,18 +641,11 @@
             const subtitle = make ? `${regNo} · ${year}` : regNo;
             const searchData = [make, model, regNo, year, chassis].join(' ').toLowerCase();
 
-            const isExpired = policy?.status === 'expired';
-
-            const claimButton = isFleet ?
+            const claimButton = (isFleet && policy?.claim_form_url) ?
                 `<div class="border-t border-gray-200 pt-3 mt-3 flex justify-end">
-            ${isExpired
-                ? `<button onclick="showExpiredPolicyAlert()" class="px-3 py-1.5 text-xs rounded-lg flex items-center gap-1.5 bg-gray-100 text-gray-400 cursor-not-allowed opacity-60">
-                                                                                                <i class="fas fa-file-invoice"></i> File a Claim <i class="fas fa-lock ml-1 text-xs"></i>
-                                                                                            </button>`
-                : `<a href="${riskClaimUrl}" class="px-3 py-1.5 bg-blue-600 text-white text-xs rounded-lg hover:bg-blue-700 transition flex items-center gap-1.5">
-                                                                                                <i class="fas fa-file-invoice"></i> File a Claim
-                                                                                            </a>`
-            }
+                    <a href="${riskClaimUrl}" class="px-3 py-1.5 bg-blue-600 text-white text-xs rounded-lg hover:bg-blue-700 transition flex items-center gap-1.5">
+                        <i class="fas fa-file-invoice"></i> File a Claim
+                    </a>
                 </div>` : '';
 
             return `
@@ -682,10 +669,10 @@
                             <div><p class="text-xs text-gray-500 mb-0.5">Premium</p><p class="text-sm font-semibold text-gray-900">${premium}</p></div>
                         </div>
                         ${covers.length > 0 ? `
-                                                                                                    <div class="border-t border-gray-200 pt-3">
-                                                                                                        <p class="text-xs text-gray-500 mb-2">Covers Included</p>
-                                                                                                        <div class="flex flex-wrap gap-1.5">${coverTags}</div>
-                                                                                                    </div>` : ''}
+                                                                                                            <div class="border-t border-gray-200 pt-3">
+                                                                                                                <p class="text-xs text-gray-500 mb-2">Covers Included</p>
+                                                                                                                <div class="flex flex-wrap gap-1.5">${coverTags}</div>
+                                                                                                            </div>` : ''}
                         ${claimButton}
                     </div>
                 </div>`;
@@ -726,28 +713,25 @@
                 riskEntries.map(([riskId, risk]) => buildRiskCard(risk, policy, isFleet, riskId)).join('') :
                 '<p class="text-sm text-gray-400 text-center py-6">No risk details available yet.</p>';
 
+            const expiredNotice = document.getElementById('modal-expired-notice');
+            if (expiredNotice) {
+                expiredNotice.classList.toggle('hidden', policy.status !== 'expired');
+                document.getElementById('modal-expired-period').textContent =
+                    `${policy.start_date ?? '?'} and ${policy.end_date ?? '?'}`;
+            }
+
             const fileClaimBtn = document.getElementById('modal-file-claim-btn');
-            if (isFleet) {
+            if (isFleet || !policy.claim_form_url) {
                 fileClaimBtn.style.display = 'none';
             } else {
                 fileClaimBtn.style.display = '';
-                if (policy.status === 'expired') {
-                    fileClaimBtn.disabled = true;
-                    fileClaimBtn.className =
-                        'px-4 py-2 text-sm rounded-lg flex items-center gap-2 bg-gray-200 text-gray-400 cursor-not-allowed opacity-60';
-                    fileClaimBtn.onclick = e => {
-                        e.preventDefault();
-                        showExpiredPolicyAlert();
-                    };
-                } else {
-                    fileClaimBtn.disabled = false;
-                    fileClaimBtn.className =
-                        'px-4 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2 shadow-sm hover:shadow';
-                    fileClaimBtn.onclick = () => {
-                        closeModal();
-                        window.location.href = policy.claim_form_url;
-                    };
-                }
+                fileClaimBtn.disabled = false;
+                fileClaimBtn.className =
+                    'px-4 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2 shadow-sm hover:shadow';
+                fileClaimBtn.onclick = () => {
+                    closeModal();
+                    window.location.href = policy.claim_form_url;
+                };
             }
 
             modal.style.display = 'flex';

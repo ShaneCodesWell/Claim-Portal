@@ -194,6 +194,8 @@
                                     @php
                                         $risks = $policy->raw_payload['risks'] ?? [];
                                         $isFleet = count($risks) > 1;
+                                        $expired =
+                                            $policy->end_date && $policy->end_date->copy()->startOfDay()->lt(today());
                                         $policyParam = $policy->external_policy_id ?? $policy->id;
                                         $claimUrl = route('customers.claims.create', [
                                             'customer' => $customer->id,
@@ -228,14 +230,18 @@
                                         <td class="px-6 py-3.5">
                                             <span
                                                 class="px-2.5 py-1 inline-flex text-xs font-semibold rounded-full
-                                                {{ $policy->status === 'active'
-                                                    ? 'bg-green-100 text-green-700 border border-green-200'
-                                                    : 'bg-red-100 text-red-700 border border-red-200' }}">
-                                                {{ ucfirst($policy->status ?? 'unknown') }}
+                                                {{ $expired
+                                                    ? 'bg-red-100 text-red-700 border border-red-200'
+                                                    : 'bg-green-100 text-green-700 border border-green-200' }}">
+                                                {{ $expired ? 'Expired' : ucfirst($policy->status ?? 'active') }}
                                             </span>
                                         </td>
                                         <td class="px-6 py-3.5 text-xs text-gray-700">
                                             {{ $policy->end_date ? \Carbon\Carbon::parse($policy->end_date)->format('d M Y') : '—' }}
+                                            @if ($expired)
+                                                <div class="text-[11px] text-amber-600 mt-0.5">Claims only for incidents
+                                                    within the policy period</div>
+                                            @endif
                                         </td>
                                         <td class="px-6 py-3.5 text-right">
                                             <div class="flex justify-end gap-2">
@@ -244,20 +250,11 @@
                                                            px-3 py-1.5 rounded-lg transition text-xs font-medium">
                                                     <i class="fas fa-eye mr-1"></i> View Customer
                                                 </a>
-
-                                                @if ($policy->status !== 'expired')
-                                                    <a href="{{ $claimUrl }}"
-                                                        class="text-gray-700 hover:text-green-600 bg-gray-100 hover:bg-green-50
-                                                               px-3 py-1.5 rounded-lg transition text-xs font-medium">
-                                                        <i class="fas fa-file-invoice mr-1"></i> File a Claim
-                                                    </a>
-                                                @else
-                                                    <span
-                                                        class="text-gray-400 bg-gray-50 px-3 py-1.5 rounded-lg text-xs
-                                                                 font-medium border border-gray-200 cursor-not-allowed">
-                                                        <i class="fas fa-ban mr-1"></i> Expired
-                                                    </span>
-                                                @endif
+                                                <a href="{{ $claimUrl }}"
+                                                    class="text-gray-700 hover:text-green-600 bg-gray-100 hover:bg-green-50
+                                                        px-3 py-1.5 rounded-lg transition text-xs font-medium">
+                                                    <i class="fas fa-file-invoice mr-1"></i> File a Claim
+                                                </a>
                                             </div>
                                         </td>
                                     </tr>

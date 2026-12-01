@@ -48,6 +48,16 @@
                 </div>
             </div>
 
+            {{-- Expired-policy notice (shown by viewDetails()) --}}
+            <div id="modal-expired-notice" class="hidden mb-6">
+                <div
+                    class="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-800">
+                    <i class="fas fa-circle-info mt-0.5 shrink-0"></i>
+                    <span>This policy has expired. You can still file a claim for an incident that happened between
+                        <strong id="modal-expired-period"></strong>.</span>
+                </div>
+            </div>
+
             {{-- Risks Section --}}
             <div>
                 <div class="flex items-center justify-between mb-3">

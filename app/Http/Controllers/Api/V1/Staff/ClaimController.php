@@ -13,6 +13,7 @@ use App\Services\ClaimService;
 use App\Support\ApiResponse;
 use App\Support\ClaimFormSchema;
 use App\Support\StaffAccess;
+use App\Exceptions\ClaimRuleException;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -208,13 +209,15 @@ class ClaimController extends Controller
 
         $changes = ClaimFormSchema::normalise($type, ClaimFormSchema::clean($type, $data['form_data']));
 
-        if (($event = ClaimFormSchema::eventDate($type, $changes)) && $claim->policy) {
-            if ($error = ClaimFormSchema::periodError($claim->policy, $event, applyWindow: false)) {
-                $this->fail('event_outside_cover', $error, 422);
-            }
+        $merged = array_merge($claim->form_data ?? [], $changes);
+
+        try {
+            $this->claims->assertIncidentOnEdit($claim, $merged, applyWindow: false);
+        } catch (ClaimRuleException $e) {
+            $this->fail($e->errorCode, $e->getMessage(), 422);
         }
 
-        $claim->update(['form_data' => array_merge($claim->form_data ?? [], $changes)]);
+        $claim->update(['form_data' => $merged]);
 
         $this->claims->logActivityPublic(
             claim: $claim,

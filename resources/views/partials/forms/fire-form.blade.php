@@ -78,7 +78,7 @@
                 claim difficult.
             </p>
         </div>
-
+        <x-claim-period-notice :policy="$policy ?? null" field="incident_datetime" :enforce="! $isEdit" />
         <form id="fireClaimForm" data-action="{{ $action }}">
             @csrf
             @if ($method === 'PUT')

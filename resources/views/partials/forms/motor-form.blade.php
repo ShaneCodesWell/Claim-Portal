@@ -87,7 +87,7 @@
                 of the claim difficult.
             </p>
         </div>
-
+        <x-claim-period-notice :policy="$policy ?? null" field="accident_date" :enforce="!$isEdit" />
         <form id="motorForm" data-action="{{ $action }}">
             @csrf
             @if ($method === 'PUT')
@@ -353,7 +353,7 @@
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-1">Date <span
                                 class="text-red-500">*</span></label>
-                        <input type="date" name="accident_date" value="{{ $f['accident_date'] ?? '' }}"
+                        <input type="date" name="accident_date" value="{{ $f['accident_date'] ?? '' }}" required
                             class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition">
                     </div>
                 </div>
