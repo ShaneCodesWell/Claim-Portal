@@ -55,6 +55,18 @@ After login, the customer's policies are loaded from Genova and GLIMS in the bac
 
 `POST /auth/staff/login` with `{ "email": "...", "password": "..." }` returns an `access_token`.
 
+### Partner token (SmartCover)
+
+For an integration partner. The partner key stays on the partner's server. Send it in the `X-Partner-Key` header:
+
+`POST /auth/partner/token`
+
+{ "role": "client", "identifier": "0553880722", "full_name": "optional tie-breaker", "external_ref": "your own user code (logged only)" }
+
+`role` is `client`, `intermediary` (identifier is a phone number or agent code; send `agent_code` as well if you hold it) or `staff` (identifier is the email). The response is the same bearer token as the other logins, valid for 60 minutes, for that one user. eClaim decides the user's permissions from its own records and ignores any role the partner sends.
+
+Errors: `401 invalid_partner_key`, `403 ip_not_allowed`, `403 role_not_allowed`, `403 wrong_environment`, `403 live_not_enabled`, `403 not_staff`, `403 account_inactive`, `404 user_not_found`, `409 multiple_matches`.
+
 ### Other
 
 - `GET /auth/me` returns the profile of the token's owner.

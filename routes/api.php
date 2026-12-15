@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\Customer\PolicyController;
 use App\Http\Controllers\Api\V1\Auth\CustomerAuthController;
 use App\Http\Controllers\Api\V1\Auth\StaffAuthController;
 use App\Http\Controllers\Api\V1\Auth\TokenController;
+use App\Http\Controllers\Api\V1\Auth\PartnerAuthController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
@@ -19,6 +20,8 @@ Route::prefix('v1')->group(function () {
             Route::post('customer/select-profile', [CustomerAuthController::class, 'selectProfile']);
             Route::post('staff/login', [StaffAuthController::class, 'login']);
         });
+
+        Route::post('partner/token', [PartnerAuthController::class, 'token'])->middleware('throttle:partner-token');
 
         Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
             Route::get('me', [TokenController::class, 'me']);

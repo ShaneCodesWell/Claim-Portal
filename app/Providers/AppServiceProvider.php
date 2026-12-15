@@ -48,6 +48,9 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(20)->by($user ? get_class($user) . ':' . $user->getAuthIdentifier() : $request->ip());
         });
 
+        RateLimiter::for('partner-token', fn(Request $request) => Limit::perMinute(120)
+            ->by(hash('sha256', (string) $request->header('X-Partner-Key')) . '|' . $request->ip()));
+
         // The API docs page is open only where the sandbox flag is on (the test server), never on live
         Gate::define('viewApiDocs', fn(?\App\Models\User $user = null) => (bool) config('app.sandbox'));
 

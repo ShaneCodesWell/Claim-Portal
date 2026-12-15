@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Models\Customer;
 use App\Models\User;
+use App\Models\Agent;
 use App\Support\ApiResponse;
 use App\Support\StaffAccess;
 use Closure;
@@ -20,6 +21,7 @@ class EnsureApiActor
             'customer' => $user instanceof Customer && $user->tokenCan('customer'),
             'staff'    => $user instanceof User && $user->tokenCan('staff')
                             && StaffAccess::hasStaffRole($user) && StaffAccess::isActive($user),
+            'agent'    => $user instanceof Agent && $user->tokenCan('agent'),
             default    => false,
         };
 

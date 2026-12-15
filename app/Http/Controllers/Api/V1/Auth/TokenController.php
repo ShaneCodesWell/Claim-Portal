@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Api\V1\Auth;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\CustomerResource;
 use App\Http\Resources\Api\V1\StaffResource;
+use App\Http\Resources\Api\V1\AgentResource;
 use App\Models\Customer;
+use App\Models\Agent;
 use Illuminate\Http\Request;
 use Laravel\Sanctum\PersonalAccessToken;
 use Dedoc\Scramble\Attributes\Group;
@@ -17,7 +19,11 @@ class TokenController extends Controller
     {
         $actor = $request->user();
 
-        return $actor instanceof Customer ? new CustomerResource($actor) : new StaffResource($actor);
+        return match (true) {
+            $actor instanceof Customer => new CustomerResource($actor),
+            $actor instanceof Agent    => new AgentResource($actor),
+            default                    => new StaffResource($actor),
+        };
     }
 
     public function logout(Request $request)
