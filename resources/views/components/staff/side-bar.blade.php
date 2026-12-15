@@ -1,3 +1,4 @@
+@php $external = \App\Http\Middleware\RestrictExternalStaff::isExternal(Auth::user()); @endphp
 <aside id="sidebar"
     class="fixed top-0 left-0 z-40 w-64 h-screen bg-white border-r border-gray-200 shadow-xl transform -translate-x-full md:translate-x-0 sidebar-transition transition-transform duration-300 ease-in-out">
     <div class="h-full flex flex-col">
@@ -41,11 +42,13 @@
                 <i class="fas fa-folder-open w-5"></i>
                 <span>Documents</span>
             </a>
-            <a href="{{ route('customers.index') }}"
-                class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-600 hover:bg-gray-100 transition">
-                <i class="fas fa-users w-5"></i>
-                <span>Customer Search</span>
-            </a>
+            @unless ($external)
+                <a href="{{ route('customers.index') }}"
+                    class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-600 hover:bg-gray-100 transition">
+                    <i class="fas fa-users w-5"></i>
+                    <span>Customer Search</span>
+                </a>
+            @endunless
             <a href="{{ route('claim-form') }}"
                 class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-600 hover:bg-gray-100 transition">
                 <i class="fas fa-file-alt w-5"></i>
@@ -69,16 +72,18 @@
                         <i class="fas fa-archive w-5"></i>
                         <span>Claims Archive</span>
                     </a>
-                    <a href="{{ route('organization') }}"
-                        class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-600 hover:bg-gray-100 transition">
-                        <i class="fas fa-building w-5"></i>
-                        <span>Organization</span>
-                    </a>
-                    <a href="{{ route('settings') }}"
-                        class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-600 hover:bg-gray-100 transition">
-                        <i class="fas fa-cog w-5"></i>
-                        <span>Settings</span>
-                    </a>
+                    @unless ($external)
+                        <a href="{{ route('organization') }}"
+                            class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-600 hover:bg-gray-100 transition">
+                            <i class="fas fa-building w-5"></i>
+                            <span>Organization</span>
+                        </a>
+                        <a href="{{ route('settings') }}"
+                            class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-600 hover:bg-gray-100 transition">
+                            <i class="fas fa-cog w-5"></i>
+                            <span>Settings</span>
+                        </a>
+                    @endunless
                 @endif
                 <form action="{{ route('logout') }}" method="POST"
                     class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-red-500 hover:bg-red-50 transition">

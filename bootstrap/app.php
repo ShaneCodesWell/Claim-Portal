@@ -7,6 +7,7 @@ use App\Http\Middleware\EnsureApiActor;
 use App\Http\Middleware\EnsureCommitteeMember;
 use App\Http\Middleware\EnsureSurveyor;
 use App\Http\Middleware\StaffMiddleware;
+use App\Http\Middleware\RestrictExternalStaff;
 use App\Support\ApiResponse;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
@@ -33,6 +34,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'committee'     => EnsureCommitteeMember::class,
             'api.actor'     => EnsureApiActor::class,
         ]);
+        
+        $middleware->appendToGroup('web', RestrictExternalStaff::class);
 
         $middleware->validateCsrfTokens(except: [
             'api/client-errors',
