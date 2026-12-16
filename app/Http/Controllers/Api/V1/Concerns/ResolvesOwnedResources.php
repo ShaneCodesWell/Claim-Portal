@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Concerns;
 
 use App\Models\Claim;
 use App\Models\ClaimDocument;
+use App\Models\ClaimDraft;
 use App\Models\Policy;
 use Illuminate\Http\Request;
 
@@ -30,6 +31,13 @@ trait ResolvesOwnedResources
     protected function documentFor(Request $request, int $id): ClaimDocument
     {
         return ClaimDocument::whereHas('claim', fn($q) => $q->whereIn('customer_id', $this->ownedIds($request)))
+            ->findOrFail($id);
+    }
+
+    protected function draftFor(Request $request, int $id): ClaimDraft
+    {
+        return ClaimDraft::whereIn('customer_id', $this->ownedIds($request))
+            ->whereNull('agent_id')->whereNull('staff_id')   // customers never see agent or staff drafts
             ->findOrFail($id);
     }
 }

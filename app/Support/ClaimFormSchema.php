@@ -170,4 +170,42 @@ class ClaimFormSchema
 
         return null;
     }
+
+    /** Rules for a draft: everything optional, but still type-checked. */
+    public static function draftRules(string $type): array
+    {
+        $rules = ['form_data' => ['nullable', 'array']];
+
+        foreach (self::definition($type)['fields'] as $name => $f) {
+            // A draft may hold "false" or half-finished values, so the declaration is not checked until submit
+            $rules["form_data.$name"] = ($f['type'] ?? '') === 'bool'
+                ? ['nullable']
+                : array_merge(['nullable'], $f['rules']);
+
+            foreach ($f['items'] ?? [] as $key => $itemRules) {
+                $rules["form_data.$name.*.$key"] = array_merge(['nullable'], $itemRules);
+            }
+        }
+
+        return $rules;
+    }
+
+    /**
+     * Merge changes into stored form data. A null clears the field,
+     * except a required field unless $clearRequired is true (drafts).
+     */
+    public static function applyChanges(string $type, array $existing, array $incoming, bool $clearRequired = false): array
+    {
+        $fields = self::definition($type)['fields'];
+        $clean  = self::clean($type, $incoming);
+        $merged = array_merge($existing, self::normalise($type, $clean));
+
+        foreach ($clean as $name => $value) {
+            if ($value === null && ($clearRequired || ! ($fields[$name]['required'] ?? false))) {
+                unset($merged[$name]);
+            }
+        }
+
+        return $merged;
+    }
 }

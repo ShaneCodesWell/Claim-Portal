@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\V1\Auth\CustomerAuthController;
 use App\Http\Controllers\Api\V1\Auth\StaffAuthController;
 use App\Http\Controllers\Api\V1\Auth\TokenController;
 use App\Http\Controllers\Api\V1\Auth\PartnerAuthController;
+use App\Http\Controllers\Api\V1\Customer\DraftController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
@@ -40,11 +41,24 @@ Route::prefix('v1')->group(function () {
         Route::get('claims/{claim}', [ApiClaimController::class, 'show'])->whereNumber('claim')->name('api.v1.claims.show');
         Route::get('documents/{document}', [DocumentController::class, 'show'])->whereNumber('document')->name('api.v1.documents.show');
 
+        Route::get('drafts', [DraftController::class, 'index']);
+        Route::get('drafts/{draft}', [DraftController::class, 'show'])->whereNumber('draft');
+        Route::get('drafts/{draft}/documents/{document}', [DraftController::class, 'showDocument'])->whereNumber('draft')->whereNumber('document')->name('api.v1.drafts.documents.show');
+
         Route::middleware('throttle:api-writes')->group(function () {
             Route::post('claims', [ApiClaimController::class, 'store'])->name('api.v1.claims.store');
             Route::post('claims/{claim}/documents', [ApiClaimController::class, 'uploadDocuments'])->whereNumber('claim');
             Route::post('claims/{claim}/respond-info', [ApiClaimController::class, 'respondInfo'])->whereNumber('claim');
             Route::post('claims/{claim}/cancel', [ApiClaimController::class, 'cancel'])->whereNumber('claim');
+
+            Route::put('claims/{claim}', [ApiClaimController::class, 'update'])->whereNumber('claim')->name('api.v1.claims.update');
+            Route::delete('claims/{claim}/documents/{document}', [ApiClaimController::class, 'destroyDocument'])->whereNumber('claim')->whereNumber('document');
+
+            Route::post('drafts', [DraftController::class, 'store']);
+            Route::delete('drafts/{draft}', [DraftController::class, 'destroy'])->whereNumber('draft');
+            Route::post('drafts/{draft}/documents', [DraftController::class, 'uploadDocuments'])->whereNumber('draft');
+            Route::delete('drafts/{draft}/documents/{document}', [DraftController::class, 'destroyDocument'])->whereNumber('draft')->whereNumber('document');
+            Route::post('drafts/{draft}/submit', [ApiClaimController::class, 'submitDraft'])->whereNumber('draft')->name('api.v1.drafts.submit');
         });
     });
 

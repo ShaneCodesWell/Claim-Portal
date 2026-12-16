@@ -15,6 +15,7 @@ class ClaimActivityAction
             'info_requested'     => ['icon' => 'fa-question-circle', 'color' => 'bg-amber-100 text-amber-600'],
             'info_provided'      => ['icon' => 'fa-check-circle',    'color' => 'bg-green-100 text-green-600'],
             'documents_uploaded' => ['icon' => 'fa-paperclip',       'color' => 'bg-blue-100 text-blue-600'],
+            'document_removed'   => ['icon' => 'fa-trash-alt',       'color' => 'bg-red-100 text-red-600'],
             'form_updated'       => ['icon' => 'fa-edit',            'color' => 'bg-green-100 text-green-600'],
             'note_added'         => ['icon' => 'fa-sticky-note',     'color' => 'bg-yellow-100 text-yellow-600'],
             'sent_to_survey'     => ['icon' => 'fa-search-location', 'color' => 'bg-cyan-100 text-cyan-600'],

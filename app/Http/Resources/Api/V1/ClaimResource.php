@@ -19,6 +19,7 @@ class ClaimResource extends JsonResource
         'info_requested'     => 'More information requested',
         'info_provided'      => 'Information provided',
         'documents_uploaded' => 'Documents uploaded',
+        'document_removed'   => 'Document removed',
         'form_updated'       => 'Claim details updated',
         'sent_to_survey'     => 'Sent for survey',
         'survey_completed'   => 'Survey completed',
@@ -62,7 +63,7 @@ class ClaimResource extends JsonResource
                 'note'         => $this->pendingInfoRequest->note,
                 'requested_at' => $this->pendingInfoRequest->created_at?->toIso8601String(),
             ] : null),
-            'form_data' => $this->when($request->routeIs('api.v1.claims.show', 'api.v1.claims.store'), fn() => ClaimFormSchema::present($this->claim_type, Arr::except($form, ['_risk_id']))),
+            'form_data' => $this->when($request->routeIs('api.v1.claims.show', 'api.v1.claims.store', 'api.v1.claims.update', 'api.v1.drafts.submit'), fn() => ClaimFormSchema::present($this->claim_type, Arr::except($form, ['_risk_id']))),
             'documents'            => ClaimDocumentResource::collection($this->whenLoaded('documents')),
             /** @var array<int, array{event: string, label: string, note?: string, at: string|null}> */
             'timeline'             => $this->whenLoaded('activities', fn() => $this->activities
