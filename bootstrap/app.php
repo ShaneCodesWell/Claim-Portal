@@ -8,6 +8,7 @@ use App\Http\Middleware\EnsureCommitteeMember;
 use App\Http\Middleware\EnsureSurveyor;
 use App\Http\Middleware\StaffMiddleware;
 use App\Http\Middleware\RestrictExternalStaff;
+use App\Http\Middleware\EnsureApiFeature;
 use App\Support\ApiResponse;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
@@ -33,6 +34,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'surveyor'      => EnsureSurveyor::class,
             'committee'     => EnsureCommitteeMember::class,
             'api.actor'     => EnsureApiActor::class,
+            'api.feature'   => EnsureApiFeature::class,
         ]);
         
         $middleware->appendToGroup('web', RestrictExternalStaff::class);

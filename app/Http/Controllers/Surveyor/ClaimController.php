@@ -71,6 +71,10 @@ class ClaimController extends Controller
             abort(403, 'This claim is not currently under survey.');
         }
 
+        if ($claim->surveyed_by && $claim->surveyed_by !== Auth::id()) {
+            abort(403, 'This claim is already assigned to another surveyor.');
+        }
+
         $this->claimService->assignSurveyor($claim, Auth::user());
 
         return back()->with('success', 'Claim assigned to you.');
@@ -78,6 +82,10 @@ class ClaimController extends Controller
 
     public function uploadDocuments(Request $request, Claim $claim)
     {
+        if (! $claim->isUnderSurvey() || $claim->surveyed_by !== Auth::id()) {
+            abort(403, 'This claim is not assigned to you.');
+        }
+
         $request->validate([
             'documents'   => 'required|array',
             'documents.*' => 'file|max:5120|mimes:jpg,jpeg,png,gif,pdf,xls,xlsx,csv',
@@ -95,8 +103,8 @@ class ClaimController extends Controller
 
     public function complete(Request $request, Claim $claim)
     {
-        if (! $claim->isUnderSurvey()) {
-            abort(403, 'This claim is not currently under survey.');
+        if (! $claim->isUnderSurvey() || $claim->surveyed_by !== Auth::id()) {
+            abort(403, 'This claim is not assigned to you.');
         }
 
         $validated = $request->validate([

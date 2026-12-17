@@ -15,4 +15,11 @@ return [
     'sandbox_phones' => array_values(array_filter(array_map('trim', explode(',', (string) env('API_SANDBOX_PHONES', ''))))),
 
     'partner_token_minutes' => (int) env('API_PARTNER_TOKEN_MINUTES', 60),
+
+    // Feature groups. Turn a group off per environment in .env
+    'features' => [
+        'surveyor'        => (bool) env('API_FEATURE_SURVEYOR', true),
+        'liability_guide' => (bool) env('API_FEATURE_LIABILITY_GUIDE', true),
+        'committee'       => (bool) env('API_FEATURE_COMMITTEE', false),
+    ],
 ];

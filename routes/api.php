@@ -10,6 +10,9 @@ use App\Http\Controllers\Api\V1\Auth\StaffAuthController;
 use App\Http\Controllers\Api\V1\Auth\TokenController;
 use App\Http\Controllers\Api\V1\Auth\PartnerAuthController;
 use App\Http\Controllers\Api\V1\Customer\DraftController;
+use App\Http\Controllers\Api\V1\Staff\CommitteeController;
+use App\Http\Controllers\Api\V1\Staff\LiabilityGuideController;
+use App\Http\Controllers\Api\V1\Staff\SurveyController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
@@ -67,6 +70,19 @@ Route::prefix('v1')->group(function () {
         Route::get('claims/{claim}', [StaffApiClaimController::class, 'show'])->whereNumber('claim')->name('api.v1.staff.claims.show');
         Route::get('documents/{document}', [StaffApiClaimController::class, 'document'])->whereNumber('document')->name('api.v1.staff.documents.show');
 
+        Route::middleware('api.feature:surveyor')->prefix('survey')->group(function () {
+            Route::get('claims', [SurveyController::class, 'index']);
+            Route::get('claims/mine', [SurveyController::class, 'mine']);
+            Route::get('claims/{claim}', [SurveyController::class, 'show'])->whereNumber('claim');
+        });
+
+        Route::middleware('api.feature:liability_guide')->get('claims/{claim}/liability-guide', [LiabilityGuideController::class, 'show'])->whereNumber('claim');
+
+        Route::middleware('api.feature:committee')->prefix('committee')->group(function () {
+            Route::get('claims', [CommitteeController::class, 'index']);
+            Route::get('claims/{claim}', [CommitteeController::class, 'show'])->whereNumber('claim');
+        });
+
         Route::middleware('throttle:api-writes')->group(function () {
             Route::post('claims/{claim}/process', [StaffApiClaimController::class, 'process'])->whereNumber('claim');
             Route::post('claims/{claim}/assign', [StaffApiClaimController::class, 'assign'])->whereNumber('claim');
@@ -78,6 +94,22 @@ Route::prefix('v1')->group(function () {
             Route::post('claims/{claim}/finalize', [StaffApiClaimController::class, 'finalize'])->whereNumber('claim');
             Route::post('claims/{claim}/cancel', [StaffApiClaimController::class, 'cancel'])->whereNumber('claim');
             Route::post('claims/{claim}/reopen', [StaffApiClaimController::class, 'reopen'])->whereNumber('claim');
+
+            Route::middleware('api.feature:surveyor')->prefix('survey')->group(function () {
+                Route::post('claims/{claim}/take', [SurveyController::class, 'take'])->whereNumber('claim');
+                Route::post('claims/{claim}/documents', [SurveyController::class, 'uploadDocuments'])->whereNumber('claim');
+                Route::post('claims/{claim}/complete', [SurveyController::class, 'complete'])->whereNumber('claim');
+            });
+
+            Route::middleware('api.feature:liability_guide')->group(function () {
+                Route::put('claims/{claim}/liability-guide', [LiabilityGuideController::class, 'update'])->whereNumber('claim');
+                Route::post('claims/{claim}/liability-guide/reopen', [LiabilityGuideController::class, 'reopen'])->whereNumber('claim');
+            });
+
+            Route::middleware('api.feature:committee')->prefix('committee')->group(function () {
+                Route::post('claims/{claim}/documents', [CommitteeController::class, 'uploadDocuments'])->whereNumber('claim');
+                Route::post('claims/{claim}/decide', [CommitteeController::class, 'decide'])->whereNumber('claim');
+            });
         });
     });
 });

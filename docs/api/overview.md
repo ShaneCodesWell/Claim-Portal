@@ -129,9 +129,11 @@ Claim responses include `incident_date` (`YYYY-MM-DD`), the same field for every
 - Only the assigned handler, a claim head or an admin can work on a claim.
 - Admins and claim heads can assign a claim to anyone. Everyone else can only take an unassigned claim for themselves.
 
-### Not available in v1
+### Surveyors, liability guide and committee
 
-These steps happen in the eClaim web portal only: the surveyor's work (accepting a survey, completing it), the claims committee decision, and the liability guide.
+- **Surveyors** (`/staff/survey/...`): `GET claims` lists claims waiting for a surveyor, `GET claims/mine` lists yours. `POST claims/{id}/take` assigns one to you, `POST claims/{id}/documents` uploads survey documents, and `POST claims/{id}/complete` (with `survey_notes`) returns the claim to its handler. You can only act on claims assigned to you.
+- **Liability guide:** `GET /staff/claims/{id}/liability-guide` reads it. `PUT` saves it (send only the fields to change, add `"complete": true` to complete). It is available once the survey is completed, to the assigned handler, a claim head or an admin. `manager_decision` and `manager_signature` are saved only for an admin or claim head, and listed under `meta.ignored_fields` otherwise. A completed guide is locked until an admin calls `POST .../liability-guide/reopen`.
+- **Committee** (`/staff/committee/...`, available only when enabled, and only to committee members): list and read claims in committee review, upload documents, and `POST claims/{id}/decide` with `decision` (`approved` or `rejected`), optional `notes` and, when approving, optional `approved_amount`. You cannot decide a claim you were assigned, surveyed or opened.
 
 ## Errors
 
@@ -154,9 +156,9 @@ Validation errors (HTTP 422, code `validation_failed`) also contain `details`, k
 | 401  | `unauthenticated` | Missing, invalid or expired token |
 | 401  | `invalid_credentials` | Wrong staff email or password |
 | 403  | `forbidden` | The token's role cannot use this endpoint |
-| 403  | `not_staff`, `forbidden_role`, `not_handler`, `cannot_assign_others`, `account_inactive`, `not_your_document` | Staff permission problems |
+| 403  | `not_staff`, `forbidden_role`, `not_handler`, `cannot_assign_others`, `account_inactive`, `not_your_document`, `not_surveyor`, `not_committee_member`, `conflict_of_interest`, `feature_disabled`, `not_your_claim` | Staff permission problems |
 | 404  | `not_found` | Does not exist, or belongs to someone else |
-| 409  | `claim_closed`, `not_cancellable`, `no_open_request`, `request_already_open`, `already_assigned`, `not_assignable`, `invalid_status`, `not_decided`, `not_cancelled`, `claim_not_actionable`, `request_in_progress`, `claim_not_editable`, `too_many_drafts` | The claim is not in a state that allows this |
+| 409  | `claim_closed`, `not_cancellable`, `no_open_request`, `request_already_open`, `already_assigned`, `not_assignable`, `invalid_status`, `not_decided`, `not_cancelled`, `claim_not_actionable`, `request_in_progress`, `claim_not_editable`, `too_many_drafts`, `not_under_survey`, `already_taken`, `guide_not_available`, `guide_locked`, `guide_not_completed`, `not_in_committee` | The claim is not in a state that allows this |
 | 422  | `validation_failed` | Invalid input, with `details` |
 | 422  | `unknown_fields`, `claim_type_mismatch`, `claim_type_unsupported`, `incident_date_required`, `incident_in_future`, `event_outside_cover`, `risk_required`, `invalid_risk`, `invalid_idempotency_key`, `invalid_assignee`, `no_form`, `too_many_documents` | A business rule was not met (the message says which) |
 | 422  | `identity_not_found`, `invalid_otp`, `challenge_expired`, `invalid_profile`, `otp_required` | Customer login problems |

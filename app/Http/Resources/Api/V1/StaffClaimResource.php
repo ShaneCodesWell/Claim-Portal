@@ -67,6 +67,7 @@ class StaffClaimResource extends JsonResource
             ]),
             'committee' => $this->when($detail, fn() => [
                 'decision'   => in_array($this->status, ClaimStatus::decided(), true) ? $this->status : null,
+                'approved_amount' => $this->approved_amount,
                 'notes'      => $this->committee_notes,
                 'decided_by' => $this->committeeDecidedBy?->name,
                 'decided_at' => $this->committee_decided_at?->toIso8601String(),

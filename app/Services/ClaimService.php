@@ -564,7 +564,7 @@ class ClaimService
     }
 
     // Committee makes the final call
-    public function makeCommitteeDecision(Claim $claim, string $decision, User $decidedBy, ?string $notes = null): void
+    public function makeCommitteeDecision(Claim $claim, string $decision, User $decidedBy, ?string $notes = null, ?float $approvedAmount = null): void
     {
         if (! in_array($decision, [ClaimStatus::APPROVED, ClaimStatus::REJECTED])) {
             throw new \InvalidArgumentException("Invalid committee decision: {$decision}");
@@ -575,6 +575,7 @@ class ClaimService
             'committee_notes'      => $notes,
             'committee_decided_by' => $decidedBy->id,
             'committee_decided_at' => now(),
+            'approved_amount'      => $decision === ClaimStatus::APPROVED ? $approvedAmount : null,
         ]);
 
         if ($decision === ClaimStatus::APPROVED) {
@@ -588,7 +589,7 @@ class ClaimService
             $decidedBy,
             'committee_decision',
             $notes ?? "Committee decision: " . ClaimStatus::labels()[$decision] . " by {$decidedBy->name}.",
-            ['decision' => $decision, 'decided_by' => $decidedBy->id]
+            ['decision' => $decision, 'decided_by' => $decidedBy->id, 'approved_amount' => $decision === ClaimStatus::APPROVED ? $approvedAmount : null]
         );
     }
 

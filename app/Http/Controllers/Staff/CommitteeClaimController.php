@@ -50,7 +50,7 @@ class CommitteeClaimController extends Controller
         if (! $claim->isCommitteeReview()) {
             abort(403, 'This claim is not currently with the Claims Committee.');
         }
-        
+
         $request->validate([
             'documents'   => 'required|array',
             'documents.*' => 'file|max:5120|mimes:jpg,jpeg,png,gif,pdf,xls,xlsx,csv',
@@ -73,15 +73,17 @@ class CommitteeClaimController extends Controller
         }
 
         $validated = $request->validate([
-            'decision' => 'required|in:' . ClaimStatus::APPROVED . ',' . ClaimStatus::REJECTED,
-            'notes'    => 'nullable|string|max:2000',
+            'decision'        => 'required|in:' . ClaimStatus::APPROVED . ',' . ClaimStatus::REJECTED,
+            'notes'           => 'nullable|string|max:2000',
+            'approved_amount' => 'nullable|numeric|min:0|max:9999999999',
         ]);
 
         $this->claimService->makeCommitteeDecision(
             $claim,
             $validated['decision'],
             Auth::user(),
-            $validated['notes'] ?? null
+            $validated['notes'] ?? null,
+            isset($validated['approved_amount']) ? (float) $validated['approved_amount'] : null,
         );
 
         return redirect()

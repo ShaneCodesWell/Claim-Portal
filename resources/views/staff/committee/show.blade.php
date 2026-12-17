@@ -312,6 +312,14 @@
                             <p class="text-xs text-red-500">{{ $message }}</p>
                         @enderror
 
+                        <div class="mb-3">
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Approved amount (GH₵)
+                                <span class="text-xs text-gray-400">only used when approving</span></label>
+                            <input type="number" step="0.01" min="0" name="approved_amount"
+                                value="{{ old('approved_amount', $claim->approved_amount ?? $claim->amount ?? ($claim->repair_estimate ?: '')) }}"
+                                class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                        </div>
+
                         <div class="flex gap-3">
                             <button type="submit" name="decision" value="approved"
                                 class="flex-1 bg-green-600 hover:bg-green-700 text-white text-sm font-medium px-4 py-2.5 rounded-lg transition flex items-center justify-center gap-2">

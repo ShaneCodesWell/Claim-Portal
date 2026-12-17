@@ -152,6 +152,12 @@ class ClaimController extends Controller
     {
         $saveMode = $request->input('save_mode', 'draft'); // 'draft' | 'complete'
 
+        $existing = LiabilityGuide::where('claim_id', $claim->id)->first();
+
+        if (! ClaimStatus::canEditLiabilityGuide($claim->status) || ($existing && ! $existing->isEditable())) {
+            return back()->with('error', 'The liability guide cannot be edited at this stage.');
+        }
+
         $validated = $request->validate([
             'branch_dept'                 => ['nullable', 'string', 'max:255'],
             'form_date'                   => ['nullable', 'date'],

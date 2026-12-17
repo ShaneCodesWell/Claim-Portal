@@ -28,6 +28,7 @@ class Claim extends Model
         'source',
         'status',
         'amount',
+        'approved_amount',
         'form_data',
         'submitted_at',
         'surveyed_by',
@@ -47,6 +48,7 @@ class Claim extends Model
     ];
 
     protected $casts = [
+        'approved_amount'      => 'decimal:2',
         'form_data'            => 'array',
         'incident_date'        => 'date',
         'assigned_at'          => 'datetime',
