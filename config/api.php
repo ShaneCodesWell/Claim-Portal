@@ -22,5 +22,6 @@ return [
         'liability_guide' => (bool) env('API_FEATURE_LIABILITY_GUIDE', true),
         'committee'       => (bool) env('API_FEATURE_COMMITTEE', false),
         'intermediary'    => (bool) env('API_FEATURE_INTERMEDIARY', true),
+        'staff_filing'    => (bool) env('API_FEATURE_STAFF_FILING', true),
     ],
 ];

@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\Api\V1\Staff\ClaimController as StaffApiClaimController;
 use App\Http\Controllers\Api\V1\Customer\ClaimController as ApiClaimController;
+use App\Http\Controllers\Api\V1\Agent\ClaimController as AgentApiClaimController;
+use App\Http\Controllers\Api\V1\Staff\WalkInController;
 use App\Http\Controllers\Api\V1\Customer\ClaimFormController;
 use App\Http\Controllers\Api\V1\Customer\DocumentController;
 use App\Http\Controllers\Api\V1\Customer\PolicyController;
@@ -13,7 +15,6 @@ use App\Http\Controllers\Api\V1\Customer\DraftController;
 use App\Http\Controllers\Api\V1\Staff\CommitteeController;
 use App\Http\Controllers\Api\V1\Staff\LiabilityGuideController;
 use App\Http\Controllers\Api\V1\Staff\SurveyController;
-use App\Http\Controllers\Api\V1\Agent\ClaimController as AgentApiClaimController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
@@ -71,6 +72,11 @@ Route::prefix('v1')->group(function () {
         Route::get('claims/{claim}', [StaffApiClaimController::class, 'show'])->whereNumber('claim')->name('api.v1.staff.claims.show');
         Route::get('documents/{document}', [StaffApiClaimController::class, 'document'])->whereNumber('document')->name('api.v1.staff.documents.show');
 
+        Route::middleware('api.feature:staff_filing')->group(function () {
+            Route::get('customers', [WalkInController::class, 'customers']);
+            Route::get('customers/{customer}/policies', [WalkInController::class, 'policies'])->whereNumber('customer');
+        });
+
         Route::middleware('api.feature:surveyor')->prefix('survey')->group(function () {
             Route::get('claims', [SurveyController::class, 'index']);
             Route::get('claims/mine', [SurveyController::class, 'mine']);
@@ -85,6 +91,8 @@ Route::prefix('v1')->group(function () {
         });
 
         Route::middleware('throttle:api-writes')->group(function () {
+            Route::post('claims', [WalkInController::class, 'store'])->middleware('api.feature:staff_filing')->name('api.v1.staff.claims.store');
+            
             Route::post('claims/{claim}/process', [StaffApiClaimController::class, 'process'])->whereNumber('claim');
             Route::post('claims/{claim}/assign', [StaffApiClaimController::class, 'assign'])->whereNumber('claim');
             Route::put('claims/{claim}/form-data', [StaffApiClaimController::class, 'updateFormData'])->whereNumber('claim');

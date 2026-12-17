@@ -122,6 +122,14 @@ Claim responses include `incident_date` (`YYYY-MM-DD`), the same field for every
 6. `POST /staff/claims/{id}/finalize` closes an **approved or rejected** claim.
 7. `POST /staff/claims/{id}/cancel` (a reason is required) and `POST /staff/claims/{id}/reopen` (admin only).
 
+### Filing for a walk-in customer
+
+1. `GET /staff/customers?search=...` finds a customer by name, phone, customer code or policy number (at least 3 characters).
+2. `GET /staff/customers/{id}/policies` lists their policies, including expired ones.
+3. `POST /staff/claims` files the claim with `customer_id`, `policy_id`, `claim_type`, `form_data` (and `risk_id` for a fleet motor policy). The fields and rules are the same as the customer `POST /claims`, except that the 90-day reporting window does not apply. The incident must still fall inside the policy period. The claim records the staff member who opened it, and the customer is notified by SMS. Send an `Idempotency-Key` header to make retries safe.
+
+Only admin, claim head, claims adjuster and staff roles can search and file. In the sandbox, only the test customers are visible.
+
 ## Intermediary flow (agents and brokers)
 
 Get a token with `POST /auth/partner/token` and `role: intermediary`. All endpoints are under `/agent/...`.
@@ -161,20 +169,19 @@ Every error has the same shape:
 
 Validation errors (HTTP 422, code `validation_failed`) also contain `details`, keyed by field.
 
-
-| HTTP | Code | Meaning |
-| ---- | ---- | ---------------------------------------------------- |
-| 401  | `unauthenticated` | Missing, invalid or expired token |
-| 401  | `invalid_credentials` | Wrong staff email or password |
-| 403  | `forbidden` | The token's role cannot use this endpoint |
-| 403  | `not_staff`, `forbidden_role`, `not_handler`, `cannot_assign_others`, `account_inactive`, `not_your_document`, `not_surveyor`, `not_committee_member`, `conflict_of_interest`, `feature_disabled`, `not_your_claim` | Staff permission problems |
-| 404  | `not_found` | Does not exist, or belongs to someone else |
-| 409  | `claim_closed`, `not_cancellable`, `no_open_request`, `request_already_open`, `already_assigned`, `not_assignable`, `invalid_status`, `not_decided`, `not_cancelled`, `claim_not_actionable`, `request_in_progress`, `claim_not_editable`, `too_many_drafts`, `not_under_survey`, `already_taken`, `guide_not_available`, `guide_locked`, `guide_not_completed`, `not_in_committee` | The claim is not in a state that allows this |
-| 422  | `validation_failed` | Invalid input, with `details` |
-| 422  | `unknown_fields`, `claim_type_mismatch`, `claim_type_unsupported`, `incident_date_required`, `incident_in_future`, `event_outside_cover`, `risk_required`, `invalid_risk`, `invalid_idempotency_key`, `invalid_assignee`, `no_form`, `too_many_documents`, `search_term_required`, `customer_not_found` | A business rule was not met (the message says which) |
-| 422  | `identity_not_found`, `invalid_otp`, `challenge_expired`, `invalid_profile`, `otp_required` | Customer login problems |
-| 429  | `too_many_requests`, `too_many_attempts` | Rate limit reached |
-| 500  | `server_error` | Something went wrong on our side |
+| HTTP | Code                                                                                                                                                                                                                                                                                                                                                                                | Meaning                                              |
+| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| 401  | `unauthenticated`                                                                                                                                                                                                                                                                                                                                                                   | Missing, invalid or expired token                    |
+| 401  | `invalid_credentials`                                                                                                                                                                                                                                                                                                                                                               | Wrong staff email or password                        |
+| 403  | `forbidden`                                                                                                                                                                                                                                                                                                                                                                         | The token's role cannot use this endpoint            |
+| 403  | `not_staff`, `forbidden_role`, `not_handler`, `cannot_assign_others`, `account_inactive`, `not_your_document`, `not_surveyor`, `not_committee_member`, `conflict_of_interest`, `feature_disabled`, `not_your_claim`                                                                                                                                                                 | Staff permission problems                            |
+| 404  | `not_found`                                                                                                                                                                                                                                                                                                                                                                         | Does not exist, or belongs to someone else           |
+| 409  | `claim_closed`, `not_cancellable`, `no_open_request`, `request_already_open`, `already_assigned`, `not_assignable`, `invalid_status`, `not_decided`, `not_cancelled`, `claim_not_actionable`, `request_in_progress`, `claim_not_editable`, `too_many_drafts`, `not_under_survey`, `already_taken`, `guide_not_available`, `guide_locked`, `guide_not_completed`, `not_in_committee` | The claim is not in a state that allows this         |
+| 422  | `validation_failed`                                                                                                                                                                                                                                                                                                                                                                 | Invalid input, with `details`                        |
+| 422  | `unknown_fields`, `claim_type_mismatch`, `claim_type_unsupported`, `incident_date_required`, `incident_in_future`, `event_outside_cover`, `risk_required`, `invalid_risk`, `invalid_idempotency_key`, `invalid_assignee`, `no_form`, `too_many_documents`, `search_term_required`, `customer_not_found`                                                                             | A business rule was not met (the message says which) |
+| 422  | `identity_not_found`, `invalid_otp`, `challenge_expired`, `invalid_profile`, `otp_required`                                                                                                                                                                                                                                                                                         | Customer login problems                              |
+| 429  | `too_many_requests`, `too_many_attempts`                                                                                                                                                                                                                                                                                                                                            | Rate limit reached                                   |
+| 500  | `server_error`                                                                                                                                                                                                                                                                                                                                                                      | Something went wrong on our side                     |
 
 The example response schemas shown on individual endpoints for 401, 404, 422 and 429 follow Laravel's default format. The real body of every error is the `{ "error": { "code", "message", "details" } }` shape above.
 
