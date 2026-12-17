@@ -25,6 +25,7 @@ class ClaimActivityAction
             'committee_decision' => ['icon' => 'fa-balance-scale',   'color' => 'bg-orange-100 text-orange-600'],
             'finalized'          => ['icon' => 'fa-check-double',    'color' => 'bg-emerald-100 text-emerald-600'],
             'cancelled'          => ['icon' => 'fa-ban',             'color' => 'bg-red-100 text-red-600'],
+            'agent_initiated'    => ['icon' => 'fa-user-tie', 'color' => 'bg-blue-100 text-blue-600'],
         ];
     }
 

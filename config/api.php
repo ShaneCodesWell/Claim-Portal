@@ -21,5 +21,6 @@ return [
         'surveyor'        => (bool) env('API_FEATURE_SURVEYOR', true),
         'liability_guide' => (bool) env('API_FEATURE_LIABILITY_GUIDE', true),
         'committee'       => (bool) env('API_FEATURE_COMMITTEE', false),
+        'intermediary'    => (bool) env('API_FEATURE_INTERMEDIARY', true),
     ],
 ];

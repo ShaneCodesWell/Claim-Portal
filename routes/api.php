@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\V1\Customer\DraftController;
 use App\Http\Controllers\Api\V1\Staff\CommitteeController;
 use App\Http\Controllers\Api\V1\Staff\LiabilityGuideController;
 use App\Http\Controllers\Api\V1\Staff\SurveyController;
+use App\Http\Controllers\Api\V1\Agent\ClaimController as AgentApiClaimController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
@@ -110,6 +111,23 @@ Route::prefix('v1')->group(function () {
                 Route::post('claims/{claim}/documents', [CommitteeController::class, 'uploadDocuments'])->whereNumber('claim');
                 Route::post('claims/{claim}/decide', [CommitteeController::class, 'decide'])->whereNumber('claim');
             });
+        });
+    });
+
+    Route::prefix('agent')->middleware(['auth:sanctum', 'api.actor:agent', 'api.feature:intermediary', 'throttle:api'])->group(function () {
+        Route::get('policies', [AgentApiClaimController::class, 'policies']);
+        Route::get('policies/{policy}', [AgentApiClaimController::class, 'policy'])->whereNumber('policy');
+        Route::get('claims', [AgentApiClaimController::class, 'index']);
+        Route::get('claims/{claim}', [AgentApiClaimController::class, 'show'])->whereNumber('claim')->name('api.v1.agent.claims.show');
+        Route::get('documents/{document}', [AgentApiClaimController::class, 'document'])->whereNumber('document')->name('api.v1.agent.documents.show');
+
+        Route::middleware('throttle:api-writes')->group(function () {
+            Route::post('claims', [AgentApiClaimController::class, 'store'])->name('api.v1.agent.claims.store');
+            Route::put('claims/{claim}', [AgentApiClaimController::class, 'update'])->whereNumber('claim')->name('api.v1.agent.claims.update');
+            Route::post('claims/{claim}/documents', [AgentApiClaimController::class, 'uploadDocuments'])->whereNumber('claim');
+            Route::delete('claims/{claim}/documents/{document}', [AgentApiClaimController::class, 'destroyDocument'])->whereNumber('claim')->whereNumber('document');
+            Route::post('claims/{claim}/respond-info', [AgentApiClaimController::class, 'respondInfo'])->whereNumber('claim');
+            Route::post('claims/{claim}/cancel', [AgentApiClaimController::class, 'cancel'])->whereNumber('claim');
         });
     });
 });

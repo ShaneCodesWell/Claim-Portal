@@ -17,7 +17,9 @@ class ClaimDocumentResource extends JsonResource
             'size_bytes'  => $this->file_size,
             'uploaded_by' => $this->uploaded_by_customer_id ? 'customer' : ($this->uploaded_by_agent_id ? 'agent' : 'staff'),
             'uploaded_at' => $this->created_at?->toIso8601String(),
-            'url'         => route('api.v1.documents.show', $this->id),
+            'url' => $request->user() instanceof \App\Models\Agent
+                ? route('api.v1.agent.documents.show', $this->id)
+                : route('api.v1.documents.show', $this->id),
         ];
     }
 }

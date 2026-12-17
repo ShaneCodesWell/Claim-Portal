@@ -28,6 +28,7 @@ class ClaimResource extends JsonResource
         'finalized'          => 'Claim closed',
         'cancelled'          => 'Claim cancelled',
         'reopened'           => 'Claim reopened',
+        'agent_initiated'    => 'Claim opened on your behalf',
     ];
 
     private const NOTE_VISIBLE = ['info_requested', 'info_provided'];
@@ -63,7 +64,7 @@ class ClaimResource extends JsonResource
                 'note'         => $this->pendingInfoRequest->note,
                 'requested_at' => $this->pendingInfoRequest->created_at?->toIso8601String(),
             ] : null),
-            'form_data' => $this->when($request->routeIs('api.v1.claims.show', 'api.v1.claims.store', 'api.v1.claims.update', 'api.v1.drafts.submit'), fn() => ClaimFormSchema::present($this->claim_type, Arr::except($form, ['_risk_id']))),
+            'form_data' => $this->when($request->routeIs('api.v1.claims.show', 'api.v1.claims.store', 'api.v1.claims.update', 'api.v1.drafts.submit', 'api.v1.agent.claims.show', 'api.v1.agent.claims.store', 'api.v1.agent.claims.update'), fn() => ClaimFormSchema::present($this->claim_type, Arr::except($form, ['_risk_id']))),
             'documents'            => ClaimDocumentResource::collection($this->whenLoaded('documents')),
             /** @var array<int, array{event: string, label: string, note?: string, at: string|null}> */
             'timeline'             => $this->whenLoaded('activities', fn() => $this->activities

@@ -221,9 +221,9 @@ class ClaimService
         return $infoRequest;
     }
 
-    public function respondToInfoRequest(Claim $claim, Customer $customer, ?string $note = null): void
+    public function respondToInfoRequest(Claim $claim, Customer|Agent $actor, ?string $note = null): void
     {
-        DB::transaction(function () use ($claim, $customer, $note) {
+        DB::transaction(function () use ($claim, $actor, $note) {
             $claim = Claim::whereKey($claim->id)->lockForUpdate()->firstOrFail();
 
             $infoRequest = $claim->infoRequests()->pending()->first();
@@ -247,11 +247,14 @@ class ClaimService
 
             $this->logActivity(
                 $claim,
-                null,   // no staff user: the actor is the customer
+                null,
                 'info_provided',
-                $note ?: 'Customer marked the requested information as provided.',
+                $note ?: ($actor instanceof Agent
+                    ? 'Intermediary marked the requested information as provided.'
+                    : 'Customer marked the requested information as provided.'),
                 ['info_request_id' => $infoRequest->id],
-                $customer
+                $actor instanceof Customer ? $actor : null,
+                $actor instanceof Agent ? $actor : null,
             );
         });
     }

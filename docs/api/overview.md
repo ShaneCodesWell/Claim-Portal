@@ -122,6 +122,17 @@ Claim responses include `incident_date` (`YYYY-MM-DD`), the same field for every
 6. `POST /staff/claims/{id}/finalize` closes an **approved or rejected** claim.
 7. `POST /staff/claims/{id}/cancel` (a reason is required) and `POST /staff/claims/{id}/reopen` (admin only).
 
+## Intermediary flow (agents and brokers)
+
+Get a token with `POST /auth/partner/token` and `role: intermediary`. All endpoints are under `/agent/...`.
+
+1. `GET /agent/policies` finds policies in your company's portfolio. Send at least one of `policy_number`, `customer`, `phone` or `vehicle`.
+2. `POST /agent/claims` files a claim for the policy's customer. The fields and rules are the same as the customer `POST /claims`. The 90-day reporting window does not apply, but the incident must fall inside the policy period. The customer is notified by SMS.
+3. `GET /agent/claims` and `GET /agent/claims/{id}` show the claims on your company's policies and the claims your company opened. Users of the same intermediary company share one portfolio and can see and change each other's claims.
+4. `PUT /agent/claims/{id}` edits a claim (while `submitted` or `pending_info`), `POST .../documents` and `DELETE .../documents/{documentId}` manage documents, `POST .../respond-info` replies to an information request, and `POST .../cancel` cancels a `submitted` claim.
+
+Claims responses include `filed_by` (`customer`, `intermediary` or `staff`) and the customer's `name` and `phone`.
+
 ### Who can do what
 
 - Staff roles that can log in: admin, claim head, claims adjuster, staff, surveyor, reviewer.
@@ -160,7 +171,7 @@ Validation errors (HTTP 422, code `validation_failed`) also contain `details`, k
 | 404  | `not_found` | Does not exist, or belongs to someone else |
 | 409  | `claim_closed`, `not_cancellable`, `no_open_request`, `request_already_open`, `already_assigned`, `not_assignable`, `invalid_status`, `not_decided`, `not_cancelled`, `claim_not_actionable`, `request_in_progress`, `claim_not_editable`, `too_many_drafts`, `not_under_survey`, `already_taken`, `guide_not_available`, `guide_locked`, `guide_not_completed`, `not_in_committee` | The claim is not in a state that allows this |
 | 422  | `validation_failed` | Invalid input, with `details` |
-| 422  | `unknown_fields`, `claim_type_mismatch`, `claim_type_unsupported`, `incident_date_required`, `incident_in_future`, `event_outside_cover`, `risk_required`, `invalid_risk`, `invalid_idempotency_key`, `invalid_assignee`, `no_form`, `too_many_documents` | A business rule was not met (the message says which) |
+| 422  | `unknown_fields`, `claim_type_mismatch`, `claim_type_unsupported`, `incident_date_required`, `incident_in_future`, `event_outside_cover`, `risk_required`, `invalid_risk`, `invalid_idempotency_key`, `invalid_assignee`, `no_form`, `too_many_documents`, `search_term_required`, `customer_not_found` | A business rule was not met (the message says which) |
 | 422  | `identity_not_found`, `invalid_otp`, `challenge_expired`, `invalid_profile`, `otp_required` | Customer login problems |
 | 429  | `too_many_requests`, `too_many_attempts` | Rate limit reached |
 | 500  | `server_error` | Something went wrong on our side |
